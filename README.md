@@ -12,6 +12,8 @@ Before any of this, Monitor asks the person to **calibrate**: read three to five
 
 5. **Support agent.** On check-in or support, a short conversation with state (turn, risk, step, what was shared): reflect, ask what would help, offer one grounding idea or resource, check in, keep listening. It says it is not a counselor and never shows scores; those stay in the studio views. The agent is a fixed state machine by design: a safety choice that keeps every step predictable and testable, not a claim about conversational AI.
 
+**Try dataset samples.** Below the recorder, Monitor shows twelve RAVDESS clips from actors 21 to 24, which the live voice head never saw in training or tuning (CREMA-D is not unseen for it, so none is offered). Each clip can be played and scored, and the voice model's answer and confidence sit next to the true label. Three of the twelve are clips the model gets wrong, so the section is not only successes. The audio lives in `backend/samples/heldout/`; fill it once with `python -m app.heldout --copy-from <RAVDESS folder>` (see that folder's README).
+
 ## Setup
 
 ```bash

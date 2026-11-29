@@ -1,4 +1,4 @@
-import type { Analysis, ChatCard, NetworkSpec, Sample, TrainEpoch, TrainingReport } from "./types";
+import type { Analysis, ChatCard, HeldoutList, HeldoutResult, NetworkSpec, Sample, TrainEpoch, TrainingReport } from "./types";
 
 // One id per browser, so the server can keep this person's calm enrollment between requests.
 function makeSession(): string {
@@ -325,6 +325,22 @@ export async function addEnrollment(file: File): Promise<Enrollment> {
 
 export async function resetEnrollment(): Promise<Enrollment> {
   const response = await fetch("/api/enroll", { method: "DELETE", headers: sessionHeaders() });
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export async function getHeldout(): Promise<HeldoutList> {
+  const response = await fetch("/api/heldout");
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export function heldoutAudioUrl(file: string): string {
+  return `/api/heldout/${encodeURIComponent(file)}/audio`;
+}
+
+export async function predictHeldout(file: string): Promise<HeldoutResult> {
+  const response = await fetch(`/api/heldout/${encodeURIComponent(file)}/predict`, { method: "POST" });
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
 }

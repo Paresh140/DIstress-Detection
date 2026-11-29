@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import llm
+from . import heldout, llm
 from . import transcribe as stt
 from .audio import file_to_logmel
 from .chat import prompts, respond
@@ -501,6 +501,56 @@ def samples():
             }
             for item in chosen
         ]
+    }
+
+
+def _voice_only(path: Path) -> dict:
+    """Score one clip with the voice model alone: no words, no judge, no calm enrollment."""
+    wavlm = _voice_model()
+    if wavlm is not None:
+        scored = wavlm.score(str(path), None)
+        return {"probability": scored["probability"], "threshold": scored["threshold"], "model": scored["model"]}
+    if not _weights().exists():
+        raise HTTPException(status_code=409, detail="No voice model is loaded. Put artifacts/voice_head.pt next to the studio.")
+    mel = file_to_logmel(str(path))
+    with torch.no_grad():
+        logit, _ = _load_model().audio.forward_features(mel.unsqueeze(0).unsqueeze(0).to(_device()))
+    return {"probability": float(torch.sigmoid(logit).squeeze().cpu()), "threshold": 0.5, "model": "log-mel CNN"}
+
+
+@app.get("/api/heldout")
+def heldout_samples():
+    """Clips from RAVDESS actors 21-24, which the live voice model never saw in training or selection."""
+    return {"split": "RAVDESS actors 21-24", "report": heldout.report_summary(), "samples": heldout.listing()}
+
+
+@app.get("/api/heldout/{name}/audio")
+def heldout_audio(name: str):
+    path = heldout.audio_path(name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="That clip is not in this studio yet.")
+    return FileResponse(path, media_type="audio/wav", filename=name)
+
+
+@app.post("/api/heldout/{name}/predict")
+def heldout_predict(name: str):
+    path = heldout.audio_path(name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="That clip is not in this studio yet.")
+    row = next(item for item in heldout.listing() if item["file"] == name)
+    scored = _voice_only(path)
+    label = "distress" if scored["probability"] >= scored["threshold"] else "calm"
+    confidence = scored["probability"] if label == "distress" else 1 - scored["probability"]
+    return {
+        "file": name,
+        "truth": row["truth"],
+        "label": label,
+        "correct": label == row["truth"],
+        "probability": round(scored["probability"], 4),
+        "confidence": round(confidence, 4),
+        "threshold": round(scored["threshold"], 4),
+        "model": scored["model"],
+        "recorded_probability": row["recorded_probability"],
     }
 
 

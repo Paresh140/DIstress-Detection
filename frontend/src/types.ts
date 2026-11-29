@@ -170,3 +170,33 @@ export type ChatCard =
   | { type: "resources"; items: { name: string; detail: string; href?: string; action?: string }[] };
 
 export type ChatMessage = { role: "user" | "assistant"; text: string; card?: ChatCard | null; spoken?: boolean; reading?: Partial<Analysis> };
+
+export type HeldoutSample = {
+  file: string;
+  corpus: string;
+  actor: number;
+  emotion: string;
+  intensity: string;
+  sentence: string;
+  truth: "distress" | "calm";
+  available: boolean;
+  recorded_probability: number | null;
+};
+
+export type HeldoutList = {
+  split: string;
+  report: { test: string; test_clips: number; correct: number; balanced_accuracy: number; corpora: string[]; threshold: number } | null;
+  samples: HeldoutSample[];
+};
+
+export type HeldoutResult = {
+  file: string;
+  truth: string;
+  label: "distress" | "calm";
+  correct: boolean;
+  probability: number;
+  confidence: number;
+  threshold: number;
+  model: string;
+  recorded_probability: number | null;
+};

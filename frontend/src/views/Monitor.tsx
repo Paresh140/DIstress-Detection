@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { analyzeClip, analyzeUpload, analyzeWords, clipUrl, getSamples } from "../api";
 import { Calibration } from "../components/Calibration";
+import { HeldoutSamples } from "../components/HeldoutSamples";
 import { Readings } from "../components/Readings";
 import type { Analysis, Sample } from "../types";
 import { encodeWav } from "../voice";
@@ -382,6 +383,8 @@ export function Monitor({
         ) : null}
         {audioSrc ? <audio controls src={audioSrc} /> : null}
       </figure>
+
+      <HeldoutSamples />
     </section>
   );
 }
